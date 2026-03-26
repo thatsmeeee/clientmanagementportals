@@ -1,0 +1,82 @@
+services:
+  # Web Service
+  - type: web
+    name: client-management-portal
+    env: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeploy: true
+    healthCheckPath: /health
+    healthCheckTimeout: 30
+    healthCheckGracePeriod: 60
+    numInstances: 1
+    
+    # Environment Variables
+    envVars:
+      # App Configuration
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: false
+      - key: APP_KEY
+        generateValue: true
+      - key: APP_URL
+        value: https://clientmanagement-qnaz.onrender.com
+      - key: ASSET_URL
+        value: https://clientmanagement-qnaz.onrender.com
+      - key: FORCE_HTTPS
+        value: true
+      - key: LOG_LEVEL
+        value: error
+        
+      # Database Configuration (Render auto-injects these)
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST
+        value: ${RENDER_DB_HOST}
+      - key: DB_PORT
+        value: 5432
+      - key: DB_DATABASE
+        value: ${RENDER_DB_NAME}
+      - key: DB_USERNAME
+        value: ${RENDER_DB_USER}
+      - key: DB_PASSWORD
+        value: ${RENDER_DB_PASSWORD}
+        
+      # Production-safe Configuration
+      - key: SESSION_DRIVER
+        value: file
+      - key: SESSION_LIFETIME
+        value: 120
+      - key: CACHE_DRIVER
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: FILESYSTEM_DISK
+        value: local
+        
+      # Log Configuration
+      - key: LOG_CHANNEL
+        value: stack
+      - key: LOG_LEVEL
+        value: error
+        
+      # Email Configuration
+      - key: MAIL_MAILER
+        value: log
+
+  # Database Service (PostgreSQL)
+  - type: pserv
+    name: client-management-db
+    plan: starter
+    env: postgres
+    
+    # Database Environment Variables
+    envVars:
+      - key: POSTGRES_DB
+        value: client_management
+      - key: POSTGRES_USER
+        value: client_user
+      - key: POSTGRES_PASSWORD
+        generateValue: true
