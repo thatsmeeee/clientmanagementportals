@@ -12,10 +12,9 @@ use Inertia\Inertia;
 
 class ClientController extends Controller
 {
-    // Get all clients with filters n stuff
     public function index(Request $request)
     {
-        $client_data = Client::query()
+        $clients = Client::query()
             ->with(['staff', 'services'])
             ->when($request->search, function ($query, $search) {
                 $query->where('full_name', 'like', "%{$search}%")
@@ -27,47 +26,45 @@ class ClientController extends Controller
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
-        $available_statuses = ['Lead', 'Active', 'Inactive'];
+        $statuses = ['Lead', 'Active', 'Inactive'];
 
         return Inertia::render('Clients/Index', [
-            'clients' => $client_data,
+            'clients' => $clients,
             'filters' => $request->only('search', 'status'),
-            'statuses' => $available_statuses,
+            'statuses' => $statuses,
         ]);
     }
 
-    // Show create client form
     public function create()
     {
-        $staff_users = User::where('role', 'staff')->where('is_active', true)->get();
-        $active_services = Service::where('is_active', true)->get();
-        $client_statuses = ['Lead', 'Active', 'Inactive'];
+        $staffUsers = User::where('role', 'staff')->where('is_active', true)->get();
+        $services = Service::where('is_active', true)->get();
+        $statuses = ['Lead', 'Active', 'Inactive'];
 
         return Inertia::render('Clients/Create', [
-            'staffUsers' => $staff_users,
-            'services' => $active_services,
-            'statuses' => $client_statuses,
+            'staffUsers' => $staffUsers,
+            'services' => $services,
+            'statuses' => $statuses,
         ]);
     }
 
-    // Save new client to database
     public function store(ClientStoreRequest $request)
     {
-        $validated_data = $request->validated();
+        $validated = $request->validated();
 
-        $new_client = Client::create([
-            'full_name' => $validated_data['full_name'],
-            'email' => $validated_data['email'],
-            'phone' => $validated_data['phone'] ?? null,
-            'company_name' => $validated_data['company_name'] ?? null,
-            'status' => $validated_data['status'],
-            'staff_user_id' => $validated_data['staff_user_id'] ?? null,
+        $client = Client::create([
+            'full_name' => $validated['full_name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'company_name' => $validated['company_name'] ?? null,
+            'status' => $validated['status'],
+            'staff_user_id' => $validated['staff_user_id'] ?? null,
         ]);
 
-        // Add services if any selected
-        if (!empty($validated_data['services'])) {
-            foreach ($validated_data['services'] as $service_id) {
-                $new_client->services()->attach($service_id, ['status' => 'Pending']);
+        // Attach services if provided
+        if (!empty($validated['services'])) {
+            foreach ($validated['services'] as $serviceId) {
+                $client->services()->attach($serviceId, ['status' => 'Pending']);
             }
         }
 
@@ -75,7 +72,6 @@ class ClientController extends Controller
             ->with('success', 'Client created successfully.');
     }
 
-    // Show client details page
     public function show(Client $client)
     {
         $client->load(['staff', 'services' => function ($query) {
@@ -87,21 +83,19 @@ class ClientController extends Controller
         ]);
     }
 
-    // Edit client form - get data needed
     public function edit(Client $client)
     {
         $client->load('services');
 
-        // Get staff users - could be optimized but works fine
-        $staff_users = User::where('role', 'staff')->where('is_active', true)->get();
-        $available_services = Service::where('is_active', true)->get();
-        $status_options = ['Lead', 'Active', 'Inactive'];
+        $staffUsers = User::where('role', 'staff')->where('is_active', true)->get();
+        $services = Service::where('is_active', true)->get();
+        $statuses = ['Lead', 'Active', 'Inactive'];
 
         return Inertia::render('Clients/Edit', [
             'client' => $client,
-            'staffUsers' => $staff_users,
-            'services' => $available_services,
-            'statuses' => $status_options,
+            'staffUsers' => $staffUsers,
+            'services' => $services,
+            'statuses' => $statuses,
         ]);
     }
 
